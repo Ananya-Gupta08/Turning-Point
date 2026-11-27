@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import axios from "axios";
+import api from "../api";
 
 function Profile() {
   const [stats, setStats] = useState({
@@ -10,7 +10,7 @@ function Profile() {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const res = await axios.get("http://localhost:5000/history");
+        const res = await api.get("/history");
         const decisions = res.data;
         setStats({
           total: decisions.length,
@@ -37,7 +37,6 @@ function Profile() {
 
       <div className="card" style={{ padding: "28px", display: "grid", gap: "18px", textAlign: "center", marginBottom: "28px" }}>
         <div style={{ display: "inline-flex", alignItems: "center", gap: "10px", justifyContent: "center" }}>
-          <span className="badge">📊</span>
           <h2 style={{ color: "var(--emerald-strong)", margin: 0 }}>Your Statistics</h2>
         </div>
         <p style={{ fontSize: "3rem", color: "var(--emerald)", fontWeight: 700, margin: 0 }}>{stats.total}</p>
@@ -61,7 +60,7 @@ function Profile() {
       </div>
 
       <div className="card" style={{ marginTop: "32px", padding: "24px", backgroundColor: "var(--emerald-soft)", border: "1px solid rgba(4, 120, 87, 0.12)" }}>
-        <h4 style={{ color: "var(--text)", margin: "0 0 10px 0" }}>💡 Tip</h4>
+        <h4 style={{ color: "var(--text)", margin: "0 0 10px 0" }}>Tip</h4>
         <p style={{ margin: 0, color: "var(--text-muted)", fontSize: "0.95rem", lineHeight: 1.75 }}>
           Review your decision patterns to understand your priorities. Trends in factor scores reveal which options align best with your current goals.
         </p>

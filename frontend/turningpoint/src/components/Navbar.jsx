@@ -29,7 +29,7 @@ function Navbar() {
 
         {user && (
           <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
-            <span style={{ fontSize: "0.95rem", opacity: 0.95 }}>👤 {user.name}</span>
+            <span style={{ fontSize: "0.95rem", opacity: 0.95 }}>{user.name}</span>
             <button
               onClick={handleLogout}
               style={{

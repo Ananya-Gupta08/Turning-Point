@@ -9,7 +9,7 @@ const Decision = require("./models/decisions");
 const User = require("./models/users");
 const authMiddleware = require("./middleware/authMiddleware");
 const authController = require("./controllers/authController");
-const { analyzeContext, generateFactorScores, generateExplanation } = require("./utils/decisionEngine");
+const { validateInput, generateRecommendation } = require("./utils/recommendationService");
 
 connectDB();
 
@@ -17,107 +17,40 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+app.get('/health', (req, res) => {
+  res.json({
+    version: 'contextual-v1',
+    databaseConnected: Decision.db.readyState === 1,
+    geminiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+  });
+});
+
 // Auth routes (public)
 app.post("/auth/signup", authController.signup);
 app.post("/auth/login", authController.login);
 app.get("/auth/profile", authMiddleware, authController.getProfile);
 
-// api - Protected routes
+// Recommendations combine local behavioral predictions with contextual advice.
 app.post("/decision", authMiddleware, async (req, res) => {
+  let input;
   try {
-    const { decision_type, risk, stress, problem, importance, timePressure } = req.body;
-    console.log("Received decision request:", { decision_type, risk, stress, problem: problem.substring(0, 50) + "..." });
-
-    const user = await User.findById(req.userId).select("profile");
-    const profile = user?.profile || {
-      overthinking: 3,
-      riskTolerance: 3,
-      frustration: 3,
-      aiTrust: 3
-    };
-
-    const mlPayload = {
-      overthinking: profile.overthinking,
-      risk,
-      frustration: profile.frustration,
-      decision_type,
-      importance: importance || 3,
-      time_pressure: timePressure || 3,
-      trust: profile.aiTrust
-    };
-
-    let prediction;
-    try {
-      const mlResponse = await fetch("http://127.0.0.1:8000/predict", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(mlPayload)
-      });
-
-      if (!mlResponse.ok) {
-        throw new Error(`ML API status ${mlResponse.status}`);
-      }
-
-      prediction = await mlResponse.json();
-      console.log("ML API prediction:", prediction);
-    } catch (mlError) {
-      console.error("ML API request failed, using fallback logic:", mlError.message);
-
-      const keywords = analyzeContext(problem);
-      const factors = generateFactorScores(decision_type, risk, stress, keywords);
-      const explanation = generateExplanation(decision_type, risk, stress, keywords, factors);
-      const highestFactor = Object.keys(factors).reduce((a, b) => 
-        factors[a] > factors[b] ? a : b
-      );
-
-      let recommendation = "";
-      if (highestFactor === "Growth") {
-        recommendation = "Prioritize this option for long-term advancement";
-      } else if (highestFactor === "Salary") {
-        recommendation = "This choice maximizes financial benefits";
-      } else if (highestFactor === "Balance") {
-        recommendation = "This option provides optimal work-life balance";
-      } else if (highestFactor === "Passion") {
-        recommendation = "This aligns well with your interests and passion";
-      }
-
-      prediction = {
-        recommendation,
-        explanation,
-        factors: Object.keys(factors).map(name => ({ name, value: Math.round(factors[name]) }))
-      };
+    input = validateInput(req.body);
+  } catch (error) {
+    return res.status(400).json({ error: error.message });
+  }
+  try {
+    if (Decision.db.readyState !== 1) {
+      return res.status(503).json({ error: 'The database is not connected. Please restore the MongoDB connection before requesting a recommendation.' });
     }
-
-    const adjusted_risk = Math.round((risk * 0.8) * 10) / 10;
-    const adjusted_stress = Math.round((stress * 0.9) * 10) / 10;
-
-    const newDecision = new Decision({
-      userId: req.userId,
-      problem,
-      decision_type,
-      risk,
-      stress,
-      importance: importance || 3,
-      timePressure: timePressure || 3,
-      recommendation: prediction.recommendation,
-      explanation: prediction.explanation,
-      factors: prediction.factors
-    });
-
-    await newDecision.save();
-    console.log("Decision saved to database with ML prediction or fallback logic");
-
-    res.json({
-      recommendation: prediction.recommendation,
-      explanation: prediction.explanation,
-      adjusted_risk,
-      adjusted_stress,
-      factors: prediction.factors
-    });
-
-  } catch (err) {
-    console.error("Error in /decision:", err);
-    res.status(500).json({ error: "Server error" });
+    const user = await User.findById(req.userId).select("profile");
+    if (!user) return res.status(401).json({ error: "Please sign in again." });
+    const result = await generateRecommendation(input, user.profile || {});
+    const decision = new Decision({ userId: req.userId, ...input, ...result });
+    await decision.save();
+    res.json({ id: decision._id, ...result });
+  } catch {
+    console.error("Decision request could not be completed.");
+    res.status(500).json({ error: "Could not save your recommendation. Check the database connection and try again." });
   }
 });
 
@@ -136,6 +69,7 @@ app.get("/history", authMiddleware, async (req, res) => {
 });
 
 
-app.listen(process.env.PORT || 5000, () => {
-  console.log(`Server running at http://localhost:${process.env.PORT}`);
+const port = process.env.PORT || 5001;
+app.listen(port, () => {
+  console.log(`TurningPoint contextual-v1 running at http://localhost:${port}`);
 });

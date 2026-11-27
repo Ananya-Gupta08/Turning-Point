@@ -1,7 +1,8 @@
-import { useState } from "react";
-import axios from "axios";
+import { useEffect, useState } from "react";
+import api from "../api";
 import LoadingOverlay from "./LoadingOverlay";
 import FactorsChart from "./FactorsChart";
+import AdviceDetails from "./AdviceDetails";
 
 function Home() {
   const [form, setForm] = useState({
@@ -10,25 +11,37 @@ function Home() {
     stress: 3,
     importance: 3,
     timePressure: 3,
-    problem: ""
+    problem: "",
+    context: { optionA: '', optionB: '', deadlineA: '', deadlineB: '', readinessA: '', readinessB: '', hoursPerDay: '', constraints: '' }
   });
 
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [service, setService] = useState(null);
+  useEffect(() => {
+    api.get('/health').then(({ data }) => setService(data)).catch(() => setService({ unavailable: true }));
+  }, []);
+  const updateContext = (key, value) => setForm(current => ({ ...current, context: { ...current.context, [key]: value } }));
 
   const handleSubmit = async () => {
     if (!form.problem.trim()) {
-      alert("Please describe your problem");
+      setError("Please describe your problem");
       return;
     }
 
     setLoading(true);
+    setError('');
+    setResult(null);
     try {
-      const res = await axios.post("http://localhost:5000/decision", form);
+      const res = await api.post('/decision', form);
+      if (!['gemini', 'rules'].includes(res.data.adviceSource) || !res.data.actionPlan?.length) {
+        throw new Error('The server returned an outdated recommendation. Restart the updated TurningPoint backend and try again.');
+      }
       setResult(res.data);
     } catch (error) {
       console.error("Error getting decision:", error);
-      alert("Error getting decision. Please try again.");
+      setError(error.response?.data?.error || (error.response ? error.message : error.request ? "Could not reach the updated server. Start the backend and try again." : error.message));
     }
     setLoading(false);
   };
@@ -49,6 +62,16 @@ function Home() {
           </div>
         </section>
 
+        {service && (service.unavailable || service.version !== 'contextual-v1' || !service.databaseConnected || !service.geminiConfigured) && (
+          <p role="status" className="card" style={{ padding: '18px', lineHeight: 1.7 }}>
+            {service.unavailable || service.version !== 'contextual-v1'
+              ? 'The updated recommendation service is not reachable. Start the updated backend before submitting.'
+              : !service.databaseConnected
+                ? 'The database is not connected. Recommendations cannot be saved until the connection is restored.'
+                : 'Gemini is not configured. Responses will use provisional offline rules and cannot interpret every detail of your question.'}
+          </p>
+        )}
+
         <section className="card" style={{ padding: "28px", marginBottom: "30px" }}>
           <div style={{ display: "grid", gap: "20px" }}>
             <div>
@@ -59,6 +82,8 @@ function Home() {
                 placeholder="e.g., Should I accept a promotion if it means more stress but higher growth?"
                 value={form.problem}
                 onChange={(e) => setForm({ ...form, problem: e.target.value })}
+                maxLength={5000}
+                aria-label="Describe your problem"
                 style={{ minHeight: "140px" }}
               />
             </div>
@@ -78,6 +103,35 @@ function Home() {
                 <option>Daily Choices</option>
               </select>
             </div>
+
+            <fieldset style={{ border: '1px solid var(--border)', borderRadius: '16px', padding: '20px', margin: 0, minWidth: 0 }}>
+              <legend style={{ fontWeight: 700 }}>What would help us compare your options?</legend>
+              <p style={{ margin: '0 0 18px', lineHeight: 1.7 }}>Add deadlines and preparation so the answer can fit your situation. Leave anything unknown blank; the recommendation will explain what is missing.</p>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '18px' }}>
+                {[
+                  ['optionA', 'First option', 'Study for college exams'],
+                  ['optionB', 'Second option', 'Practice DSA for placements'],
+                  ['deadlineA', 'First option: deadline', 'Exams start in 10 days'],
+                  ['deadlineB', 'Second option: deadline', 'Placement assessment in 3 months'],
+                  ['readinessA', 'First option: preparation so far', 'Half the syllabus remains'],
+                  ['readinessB', 'Second option: preparation so far', 'Arrays done; trees and graphs remain'],
+                ].map(([key, label, placeholder]) => (
+                  <label key={key} style={{ display: 'grid', gap: '8px', fontWeight: 600 }}>
+                    {label}
+                    <input value={form.context[key]} placeholder={placeholder} maxLength={1000} onChange={e => updateContext(key, e.target.value)} />
+                  </label>
+                ))}
+                <label style={{ display: 'grid', gap: '8px', fontWeight: 600 }}>
+                  Available hours per day
+                  <input type="number" min="0.5" max="16" step="0.5" placeholder="e.g., 5" value={form.context.hoursPerDay} onChange={e => updateContext('hoursPerDay', e.target.value === '' ? '' : Number(e.target.value))} />
+                </label>
+              </div>
+              <label style={{ display: 'grid', gap: '8px', fontWeight: 600, marginTop: '18px' }}>
+                Other constraints or consequences
+                <textarea maxLength={1000} placeholder="Attendance requirements, minimum grades, finances, or what happens if either option is delayed" value={form.context.constraints} onChange={e => updateContext('constraints', e.target.value)} />
+              </label>
+              <small>When Gemini is enabled, your question, context, and behavioral indicators are sent to Google to generate advice. Avoid including sensitive personal details.</small>
+            </fieldset>
 
             <div style={{ display: "grid", gap: "18px" }}>
               <div>
@@ -141,6 +195,7 @@ function Home() {
               </div>
             </div>
 
+            {error && <p role="alert" style={{ color: "var(--danger)", margin: 0 }}>{error}</p>}
             <button
               type="button"
               className="primary"
@@ -156,25 +211,19 @@ function Home() {
         {result && (
           <section className="card" style={{ padding: "24px" }}>
             <div style={{ padding: "20px", borderRadius: "18px", backgroundColor: "var(--emerald-soft)", borderLeft: "4px solid var(--emerald)", marginBottom: "24px" }}>
-              <h2 style={{ color: "var(--emerald-strong)", margin: "0 0 10px 0" }}>✨ Recommendation</h2>
+              <h2 style={{ color: "var(--emerald-strong)", margin: "0 0 10px 0" }}>Recommendation</h2>
               <p style={{ fontSize: "1.1rem", fontWeight: 700, color: "#134e4a", margin: 0 }}>{result.recommendation}</p>
             </div>
 
             <div style={{ marginBottom: "22px" }}>
-              <h3 style={{ color: "#0f172a", margin: "0 0 12px 0" }}>💡 Explanation</h3>
+              <h3 style={{ color: "#0f172a", margin: "0 0 12px 0" }}>Explanation</h3>
               <p style={{ fontSize: "1rem", lineHeight: 1.8, color: "var(--text-muted)", margin: 0 }}>{result.explanation}</p>
             </div>
 
-            <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", marginBottom: "22px" }}>
-              <div style={{ padding: "18px", borderRadius: "18px", backgroundColor: "#f8faf9" }}>
-                <p style={{ margin: "0 0 8px 0", fontWeight: 700, color: "#475569" }}>Adjusted Risk</p>
-                <p style={{ fontSize: "1.75rem", color: "var(--emerald)", fontWeight: 700, margin: 0 }}>{result.adjusted_risk}</p>
-              </div>
-              <div style={{ padding: "18px", borderRadius: "18px", backgroundColor: "#f8faf9" }}>
-                <p style={{ margin: "0 0 8px 0", fontWeight: 700, color: "#475569" }}>Adjusted Stress</p>
-                <p style={{ fontSize: "1.75rem", color: "#f59e0b", fontWeight: 700, margin: 0 }}>{result.adjusted_stress}</p>
-              </div>
-            </div>
+            <AdviceDetails decision={result} />
+            {result.followUpQuestions?.length > 0 && <p>Update the context above and select Get Decision to refine this answer.</p>}
+            <h3 style={{ marginBottom: '12px' }}>Behavioral indicators</h3>
+            <p>These scores describe supporting signals; they do not measure whether a choice will succeed.</p>
 
             {result.factors && <FactorsChart factors={result.factors} />}
           </section>

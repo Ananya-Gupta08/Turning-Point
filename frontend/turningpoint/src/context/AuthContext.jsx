@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
-import axios from "axios";
+import api from "../api";
 
 const AuthContext = createContext();
 
@@ -17,7 +17,7 @@ export function AuthProvider({ children }) {
       setToken(storedToken);
       setUser(JSON.parse(storedUser));
       // Set axios default header
-      axios.defaults.headers.common["Authorization"] = `Bearer ${storedToken}`;
+      api.defaults.headers.common["Authorization"] = `Bearer ${storedToken}`;
     }
     
     setLoading(false);
@@ -26,7 +26,7 @@ export function AuthProvider({ children }) {
   const signup = async (email, password, name, profile) => {
     try {
       console.log("Signing up user:", email);
-      const response = await axios.post("http://localhost:5000/auth/signup", {
+      const response = await api.post("/auth/signup", {
         email,
         password,
         name,
@@ -43,7 +43,7 @@ export function AuthProvider({ children }) {
       localStorage.setItem("user", JSON.stringify(userData));
       
       // Set axios default header
-      axios.defaults.headers.common["Authorization"] = `Bearer ${newToken}`;
+      api.defaults.headers.common["Authorization"] = `Bearer ${newToken}`;
       
       console.log("Signup successful");
       return userData;
@@ -56,7 +56,7 @@ export function AuthProvider({ children }) {
   const login = async (email, password) => {
     try {
       console.log("Logging in user:", email);
-      const response = await axios.post("http://localhost:5000/auth/login", {
+      const response = await api.post("/auth/login", {
         email,
         password
       });
@@ -71,7 +71,7 @@ export function AuthProvider({ children }) {
       localStorage.setItem("user", JSON.stringify(userData));
       
       // Set axios default header
-      axios.defaults.headers.common["Authorization"] = `Bearer ${newToken}`;
+      api.defaults.headers.common["Authorization"] = `Bearer ${newToken}`;
       
       console.log("Login successful");
       return userData;
@@ -87,7 +87,7 @@ export function AuthProvider({ children }) {
     setUser(null);
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    delete axios.defaults.headers.common["Authorization"];
+    delete api.defaults.headers.common["Authorization"];
   };
 
   return (
