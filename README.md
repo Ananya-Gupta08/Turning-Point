@@ -1,27 +1,18 @@
-# Turning-Point
+Turning-Point
 
-Turning-Point is an AI-based decision support system designed to help users reflect on important life decisions using behavioral analysis and machine learning.
+Turning-Point is an AI-based decision support system designed to help users reflect on important life decisions using behavioral analysis and machine learning. The system analyzes user inputs such as overthinking, risk tolerance, and stress factors to generate meaningful insights and recommendations.
 
-## Features
-- Survey-based decision analysis
-- Feature engineering using user behavior data
-- Machine learning models for stress, risk, and trust prediction
-- Explanation and recommendation generation
-- UI prototype for user interaction
+Features
 
-## Tech Stack
-- Python
-- Pandas
-- Scikit-learn
-- NumPy
-- HTML / CSS / JavaScript (UI Prototype)
+Survey-based decision analysis
+Feature engineering using user behavior data
+Machine learning models for stress, risk, and trust prediction
+Explanation and recommendation generation
+User interface prototype for interaction
 
-## Project Structure
-- `data/` : raw and processed datasets
-- `model/` : machine learning and recommendation logic
-- `frontend/turningpoint/` : UI prototype screens
-- `backend/` : Backend and database 
+Tech Stack
 
+<<<<<<< HEAD
 ## Output
 The system predicts stress level, risk level, and trust level, and generates insights and recommendations based on user inputs.
 
@@ -45,3 +36,21 @@ When Gemini is enabled, the question, context, and behavioral indicators are sen
 Run `npm test` in `backend` and `npm run build` in `frontend/turningpoint`.
 
 Demo: compare college exams in 10 days with placements in 3 months, half the syllabus remaining, arrays complete, and 5 available hours daily. Then change the placement deadline to tomorrow and compare advice. Leave deadlines blank to check that missing facts are requested rather than invented.
+=======
+Python
+Pandas
+NumPy
+Scikit-learn
+React (for UI prototype)
+
+Project Structure
+
+data/ : raw and processed datasets
+model/ : data preprocessing and machine learning models
+frontend/turningpoint/ : UI prototype screens
+backend/ : Backend and Database 
+
+Output
+
+The system predicts stress level, risk level, and trust level, and generates personalized insights and recommendations to help users make better decisions.
+>>>>>>> 91b836804364dd68d3b930326c24baac0798d255
