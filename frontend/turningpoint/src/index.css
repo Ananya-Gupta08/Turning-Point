@@ -35,7 +35,7 @@ body {
   background:
     radial-gradient(
       circle at top left,
-      rgba(4, 120, 87, 0.18),
+      rgba(228, 247, 241, 0.18),
       transparent 28%
     ),
     linear-gradient(180deg, #f0fdf4 0%, #eef2ff 100%);

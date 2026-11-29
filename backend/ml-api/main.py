@@ -1,13 +1,16 @@
 from fastapi import FastAPI
 import pickle
 import numpy as np
+from pathlib import Path
+
+MODEL_DIR = Path(__file__).resolve().parent
 
 app = FastAPI()
 
 # Load models
-stress_model = pickle.load(open("stress_model.pkl", "rb"))
-risk_model = pickle.load(open("risk_model.pkl", "rb"))
-trust_model = pickle.load(open("trust_model.pkl", "rb"))
+stress_model = pickle.load(open(MODEL_DIR / "stress_model.pkl", "rb"))
+risk_model = pickle.load(open(MODEL_DIR / "risk_model.pkl", "rb"))
+trust_model = pickle.load(open(MODEL_DIR / "trust_model.pkl", "rb"))
 
 
 # Explanation
@@ -105,11 +108,12 @@ def predict(data: dict):
     factors = [
         {"name": "Stress", "value": float(stress * 20)},
         {"name": "Risk", "value": float(risk * 20)},
-        {"name": "Confidence", "value": float(trust * 25)},
+        {"name": "AI Trust", "value": float(trust * 20)},
         {"name": "Clarity", "value": float(100 - stress * 20)}
     ]
 
     return {
+        "signals": {"stress": float(stress), "risk": float(risk), "trust": float(trust)},
         "recommendation": recommendation,
         "explanation": explanation,
         "factors": factors

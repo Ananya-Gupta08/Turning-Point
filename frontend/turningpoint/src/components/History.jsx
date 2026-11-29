@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
-import axios from "axios";
+import api from "../api";
 import FactorsChart from "./FactorsChart";
+import AdviceDetails from "./AdviceDetails";
 
 function History() {
   const [decisions, setDecisions] = useState([]);
@@ -10,7 +11,7 @@ function History() {
   useEffect(() => {
     const fetchHistory = async () => {
       try {
-        const res = await axios.get("http://localhost:5000/history");
+        const res = await api.get("/history");
         setDecisions(res.data);
       } catch (error) {
         console.error("Error fetching history:", error);
@@ -77,24 +78,7 @@ function History() {
                   <p style={{ margin: 0, color: "var(--text-muted)", lineHeight: 1.75 }}>{decision.explanation}</p>
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "12px", marginBottom: "20px" }}>
-                  <div style={{ padding: "18px", borderRadius: "16px", backgroundColor: "#f8faf9" }}>
-                    <p style={{ margin: "0 0 6px 0", fontSize: "0.82rem", color: "var(--text-muted)", fontWeight: 700 }}>Risk</p>
-                    <p style={{ margin: 0, fontSize: "1.1rem", color: "var(--emerald)", fontWeight: 700 }}>{decision.risk}</p>
-                  </div>
-                  <div style={{ padding: "18px", borderRadius: "16px", backgroundColor: "#f8faf9" }}>
-                    <p style={{ margin: "0 0 6px 0", fontSize: "0.82rem", color: "var(--text-muted)", fontWeight: 700 }}>Stress</p>
-                    <p style={{ margin: 0, fontSize: "1.1rem", color: "#f59e0b", fontWeight: 700 }}>{decision.stress}</p>
-                  </div>
-                  <div style={{ padding: "18px", borderRadius: "16px", backgroundColor: "#f8faf9" }}>
-                    <p style={{ margin: "0 0 6px 0", fontSize: "0.82rem", color: "var(--text-muted)", fontWeight: 700 }}>Adj. Risk</p>
-                    <p style={{ margin: 0, fontSize: "1.1rem", color: "var(--emerald-strong)", fontWeight: 700 }}>{(decision.risk * 0.8).toFixed(1)}</p>
-                  </div>
-                  <div style={{ padding: "18px", borderRadius: "16px", backgroundColor: "#f8faf9" }}>
-                    <p style={{ margin: "0 0 6px 0", fontSize: "0.82rem", color: "var(--text-muted)", fontWeight: 700 }}>Adj. Stress</p>
-                    <p style={{ margin: 0, fontSize: "1.1rem", color: "#f59e0b", fontWeight: 700 }}>{(decision.stress * 0.9).toFixed(1)}</p>
-                  </div>
-                </div>
+                <AdviceDetails decision={decision} />
 
                 {decision.factors && decision.factors.length > 0 && <FactorsChart factors={decision.factors} />}
               </div>

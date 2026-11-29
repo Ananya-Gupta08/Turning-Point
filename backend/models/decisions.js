@@ -22,6 +22,25 @@ const DecisionSchema = new mongoose.Schema({
     max: 5,
     default: 3
   },
+  context: {
+    optionA: String,
+    optionB: String,
+    deadlineA: String,
+    deadlineB: String,
+    readinessA: String,
+    readinessB: String,
+    hoursPerDay: Number,
+    constraints: String
+  },
+  actionPlan: [String],
+  tradeoffs: [String],
+  assumptions: [String],
+  followUpQuestions: [String],
+  reconsiderWhen: String,
+  modelSource: String,
+  adviceSource: String,
+  availability: String,
+  modelSignals: { stress: Number, risk: Number, trust: Number },
   recommendation: String,
   explanation: String,
   factors: [
